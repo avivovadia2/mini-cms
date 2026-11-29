@@ -32,7 +32,11 @@ interface PolicyFormValues {
 
 // Mirrors CreatePolicyRequest / UpdatePolicyRequest on the server.
 const policySchema = yup.object({
-  policy_number: requiredText('Policy number'),
+  // PolicyNumber on the server: letters, digits, "-" and "/" (checked after trimming).
+  policy_number: requiredText('Policy number').matches(
+    /^[A-Za-z0-9/-]+$/,
+    'Use only letters, digits, "-" and "/"',
+  ),
   insured_name: requiredText('Insured name'),
   line_of_business: yup.string().required('Line of business is required'),
   effective_date: yup.string().required('Effective date is required'),

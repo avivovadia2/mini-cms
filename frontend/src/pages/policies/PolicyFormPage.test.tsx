@@ -81,6 +81,38 @@ describe('PolicyFormPage: new policy', () => {
     },
   )
 
+  test.each(['POL 1', 'POL#1', 'POL_1'])(
+    'a policy number like "%s" is refused',
+    async (policyNumber) => {
+      const { api, user } = renderApp('/policies/new', { me: ME })
+
+      await fillForm(user, { 'Policy number': policyNumber })
+      await user.click(within(form()).getByRole('button', { name: 'Create policy' }))
+
+      expect(await screen.findByLabelText('Policy number')).toHaveAccessibleDescription(
+        'Use only letters, digits, "-" and "/"',
+      )
+      expect(api.history.post).toHaveLength(0)
+    },
+  )
+
+  test('a number with slashes and leading zeros is accepted, trimmed', async () => {
+    const created = policyInfo(7, { policy_number: 'HO/2026/00417' })
+    const { api, user } = renderApp('/policies/new', {
+      me: ME,
+      mockApi: (server) => {
+        server.onPost('/policies').reply(201, created)
+        server.onGet('/policies/7').reply(200, created)
+      },
+    })
+
+    await fillForm(user, { 'Policy number': ' HO/2026/00417 ' })
+    await user.click(within(form()).getByRole('button', { name: 'Create policy' }))
+
+    await screen.findByRole('heading', { name: 'Policy HO/2026/00417' })
+    expect(JSON.parse(api.history.post[0].data).policy_number).toBe(' HO/2026/00417 ')
+  })
+
   test('a duplicate number from the server shows on the policy number field', async () => {
     const { user } = renderApp('/policies/new', {
       me: ME,

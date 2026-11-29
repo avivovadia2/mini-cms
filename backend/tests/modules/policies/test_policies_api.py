@@ -132,6 +132,30 @@ class TestCreatePolicy:
         assert response.status_code == 422
         assert [error["loc"] for error in response.get_json()] == [[field]]
 
+    @pytest.mark.parametrize("policy_number", ["POL 1", "POL#1", "POL_1", "פוליסה-1"])
+    def test_a_policy_number_with_other_characters_is_422(
+        self, acme: tuple[FlaskClient, dict[str, Any]], policy_number: str
+    ) -> None:
+        client, _ = acme
+
+        response = client.post(POLICIES_URL, json=_policy_payload(policy_number=policy_number))
+
+        assert response.status_code == 422
+        assert [error["loc"] for error in response.get_json()] == [["policy_number"]]
+
+    @pytest.mark.parametrize(
+        ("typed", "stored"),
+        [("AUTO-200", "AUTO-200"), ("HO/2026/00417", "HO/2026/00417"), ("  00123  ", "00123")],
+    )
+    def test_letters_digits_dashes_and_slashes_are_accepted(
+        self, acme: tuple[FlaskClient, dict[str, Any]], typed: str, stored: str
+    ) -> None:
+        client, _ = acme
+
+        policy = _create(client, policy_number=typed)
+
+        assert policy["policy_number"] == stored
+
     def test_a_status_in_the_body_is_ignored(
         self, acme: tuple[FlaskClient, dict[str, Any]]
     ) -> None:

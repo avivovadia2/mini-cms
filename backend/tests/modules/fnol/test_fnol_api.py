@@ -223,6 +223,17 @@ class TestPolicyMatching:
         with db_read():
             assert db.session.get(Fnol, body["id"]).policy_id is None
 
+    def test_a_number_no_policy_could_have_is_still_reported(
+        self, acme: tuple[FlaskClient, dict[str, Any]]
+    ) -> None:
+        client, _ = acme
+
+        # Policy numbers allow only letters, digits, "-" and "/"; the reported one is free text.
+        body = _report(client, reported_policy_number="pol 1 (I think)")
+
+        assert body["reported_policy_number"] == "pol 1 (I think)"
+        assert body["policy_id"] is None
+
     def test_matching_happens_at_submission_only(
         self, acme: tuple[FlaskClient, dict[str, Any]]
     ) -> None:
